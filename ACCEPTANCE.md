@@ -56,7 +56,11 @@ git diff --check                         # whitespace hygiene
 2. `mm3 preflight --kernels --check-m3` — must pass before any spend.
 3. `mm3 benchmark --job examples/ref2va-job.json --stage smoke` through `--stage clothing`;
    record frame accuracy, audio sync, identity/outfit fidelity, and VRAM headroom here:
-   - smoke: _pending GPU run_
+   - smoke: **PASSED on Google Colab L4 (2026-12-05)** — 1344x768, 73 frames @ 24 FPS, seed
+     123456789, ~6-8 min including model load (SageAttention 2.2.0 sm89, driver 580.82).
+     Clip verified frame-exact on the client; see `smoke-clip.mp4`. Fixed on the way:
+     preflight T4 VRAM gate, SDPA fallback below sm80, `ComfyUI/` layout, `--root` argv
+     order, `benchmark_stage` kwarg, remote bootstrap robustness.
    - five-second: _pending GPU run_
    - target: _pending GPU run_
    - identity-motion: _pending GPU run_
