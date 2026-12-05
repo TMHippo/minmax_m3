@@ -217,8 +217,11 @@ def run(args) -> int:
 
     if args.command == "benchmark":
         job = benchmark_job(read_job(args.job), args.stage, args.megapixels)
+        stage = job.pop("benchmark_stage")  # bookkeeping only; generate() rejects unknown kwargs
         result = _pipeline(args).generate(**job)
-        _emit(dataclasses.asdict(result))
+        payload = dataclasses.asdict(result)
+        payload["benchmark_stage"] = stage
+        _emit(payload)
         return 0
 
     if args.command == "direct":

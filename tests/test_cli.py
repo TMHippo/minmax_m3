@@ -60,6 +60,25 @@ def test_cli_benchmark_staging_rules():
         benchmark_job(job, "nonsense")
 
 
+def test_cli_benchmark_generate_receives_only_generate_kwargs(capsys, monkeypatch, tmp_path):
+    import m3_pipeline.cli as cli_module
+    from m3_pipeline.pipeline import GenerationResult
+
+    received = {}
+
+    def fake_generate(self, **kwargs):
+        received.update(kwargs)
+        return GenerationResult("v.mp4", "r.json", "w.json", 1, [], {}, None, None)
+
+    monkeypatch.setattr("m3_pipeline.pipeline.MiniMaxH3Pipeline.generate", fake_generate)
+    job_file = tmp_path / "job.json"
+    job_file.write_text(json.dumps({"prompt": "dance"}), encoding="utf-8")
+    assert main(["benchmark", "--job", str(job_file), "--stage", "smoke"]) == 0
+    payload = _out(capsys)
+    assert "benchmark_stage" not in received
+    assert payload["benchmark_stage"] == "smoke"
+
+
 def test_cli_export_workflows_and_dance_wan_plan_only(capsys, tmp_path):
     target = tmp_path / "wf"
     assert main(["export-workflows", "--directory", str(target)]) == 0
