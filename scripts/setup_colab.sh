@@ -31,6 +31,7 @@ if [ -n "${MM3_GIT_SHA:-}" ]; then
   git fetch --depth 1 origin "${MM3_GIT_SHA:-}" || true
   git checkout --detach "${MM3_GIT_SHA:-}" || true
 fi
+[ -f setup.sh ] || { echo "Checkout failed: setup.sh missing (pass the full 40-char MM3_GIT_SHA)." >&2; exit 1; }
 bash setup.sh --root "$(printf '%q' "$MM3_REMOTE_ROOT")"
 REMOTE
 )
