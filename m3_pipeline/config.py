@@ -5,18 +5,19 @@ from __future__ import annotations
 import dataclasses
 import json
 import os
+import uuid
 from pathlib import Path
 from typing import Any
 
 ASSETS: Path = Path(__file__).resolve().parent / "assets"
 COMFY_REVISION: str = "e9027f2b30f37bb3052714eb08fcf479542f4fc0"
 TEMPLATE_REVISION: str = "0e5c5efb32ba6f3365d6da07da64aaf668157042"
-H3_MODEL_REPO = "Comfy-Org/MiniMax-H3"
+H3_MODEL_REPO: str = "Comfy-Org/MiniMax-H3"
 H3_MODEL_REVISION: str = "e5eb578a89295337b8ff433a035929ce0279e0b6"
 H3_PROFILES = ("primary", "fp8", "int8-encoder", "fp8-int8-encoder")
 DEFAULT_H3_PROFILE = "int8-encoder"
 
-DEFAULT_M3_MODEL = "MiniMaxAI/MiniMax-M3.1-Flash"
+DEFAULT_M3_MODEL: str = "MiniMaxAI/MiniMax-M3.1-Flash"
 
 _PROFILE_DIFFUSION = {
     "primary": "diffusion",
@@ -138,7 +139,7 @@ def write_json(path: str | Path, value: Any) -> Path:
     """Write ``value`` as pretty JSON atomically and return the target path."""
     target = Path(path)
     target.parent.mkdir(parents=True, exist_ok=True)
-    tmp = target.with_suffix(target.suffix + ".tmp")
+    tmp = target.with_name(f"{target.name}.{os.getpid()}.{uuid.uuid4().hex[:8]}.tmp")
     tmp.write_text(json.dumps(value, indent=2, ensure_ascii=False) + "\n", encoding="utf-8")
     tmp.replace(target)
     return target

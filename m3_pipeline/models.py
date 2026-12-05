@@ -52,11 +52,17 @@ class ModelManager:
                 "path": str(target),
                 "exists": exists,
                 "expected_size": spec.get("size"),
-                "size": target.stat().st_size if exists else None,
+                "size": None,
                 "expected_sha256": spec.get("sha256"),
                 "valid": False,
             }
             if exists:
+                try:
+                    entry["size"] = target.stat().st_size
+                except OSError:
+                    exists = False
+                    entry["exists"] = False
+            if entry["exists"]:
                 size_ok = spec.get("size") is None or entry["size"] == spec["size"]
                 hash_ok = True
                 if hashes and spec.get("sha256"):
@@ -82,7 +88,15 @@ class ModelManager:
     ) -> list[dict[str, Any]]:
         """Download every missing file (resumably), verifying each SHA256 afterwards."""
         fetch = fetch or self._default_fetch
-        required = sum(spec.get("size") or 0 for spec in self.files.values())
+        report = self.verify(hashes=verify_existing)
+        by_key = {entry["key"]: entry for entry in report}
+        missing: list[tuple[str, dict[str, Any]]] = []
+        for key, spec in self.files.items():
+            entry = by_key[key]
+            if verify_existing and entry["exists"] and entry["valid"]:
+                continue
+            missing.append((key, spec))
+        required = sum(spec.get("size") or 0 for _, spec in missing)
         if required:
             self.root.mkdir(parents=True, exist_ok=True)
             free = shutil.disk_usage(self.root).free
@@ -91,11 +105,13 @@ class ModelManager:
                     f"Insufficient free disk space at {self.root}: "
                     f"{free} bytes free, {required + DOWNLOAD_HEADROOM_BYTES} bytes required"
                 )
-        for key, spec in self.files.items():
+        for key, spec in missing:
             target = self._target(spec)
-            if verify_existing and target.is_file():
-                existing = [entry for entry in self.verify(hashes=True) if entry["key"] == key]
-                if existing and existing[0]["valid"]:
-                    continue
             fetch(filename=spec["path"], local_dir=str(self.root))
+            sha = digest(target) if target.is_file() else None
+            if spec.get("sha256") and sha != spec["sha256"]:
+                raise RuntimeError(
+                    f"Downloaded file failed SHA256 verification: {target} "
+                    f"(expected {spec['sha256']}, got {sha})"
+                )
         return self.verify(hashes=True)
