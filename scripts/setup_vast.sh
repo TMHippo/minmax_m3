@@ -107,6 +107,10 @@ git -C "$MM3_ROOT/ComfyUI" checkout --detach "$COMFY_REVISION"
 if [[ ! -x "$MM3_ROOT/venv/bin/python" ]]; then
   if command -v python3.11 >/dev/null; then
     python3.11 -m venv "$MM3_ROOT/venv"
+  elif command -v uv >/dev/null; then
+    # Preinstalled uv (Colab, modern images) supplies Python 3.11 directly.
+    uv python install 3.11
+    uv venv --seed --python 3.11 "$MM3_ROOT/venv"
   else
     # uv supplies Python 3.11 without changing the container's system interpreter.
     if [[ ! -x "$MM3_ROOT/bootstrap-env/bin/python" ]]; then
