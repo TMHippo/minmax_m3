@@ -25,6 +25,9 @@ projects/
 .mm3-*.env
 .env
 
+# Test scratch
+.upload-test-tmp/
+
 # Editors and OS
 .idea/
 .vscode/

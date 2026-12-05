@@ -1,9 +1,13 @@
-import { readdir, readFile, mkdir, cp, rm } from "node:fs/promises";
+import { mkdir, cp } from "node:fs/promises";
+import { rmSync } from "node:fs";
 import { pathToFileURL } from "node:url";
 import path from "node:path";
 
 const repo = path.resolve(new URL(".", import.meta.url).pathname, "..");
 const work = path.join(repo, ".upload-test-tmp");
+process.on("exit", () => {
+    try { rmSync(work, { recursive: true, force: true }); } catch {}
+});
 
 class Widget {
     constructor(name, value, opts = {}) {
@@ -116,7 +120,7 @@ const apiModule = `export const api = { fetchApi: (route, init) => globalThis.__
 globalThis.__fetchApi = fakeFetchApi;
 globalThis.__extensions = [];
 
-await rm(work, { recursive: true, force: true });
+rmSync(work, { recursive: true, force: true });
 await mkdir(path.join(work, "scripts"), { recursive: true });
 await writeFile(path.join(work, "scripts", "app.js"), appModule);
 await writeFile(path.join(work, "scripts", "api.js"), apiModule);
@@ -223,4 +227,3 @@ await exercise("custom_nodes/m3_dance_fast/web/dance_fast.js", "custom_nodes/m3_
     ["H3PhotoDanceFast"], true, true, true);
 
 console.log(`dance_uploads.mjs: all upload widget scenarios passed (${uploads.length} uploads)`);
-await rm(work, { recursive: true, force: true });

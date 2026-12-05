@@ -9,7 +9,6 @@ from pathlib import Path
 
 from m3_pipeline.config import COMFY_REVISION, DEFAULT_H3_PROFILE, RuntimePaths, m3_cluster_spec
 
-command = None  # alias set below to comfy_command
 
 
 def comfy_command(paths, port=8188):

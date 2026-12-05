@@ -3,7 +3,6 @@ import json
 import sys
 import types
 from pathlib import Path
-from unittest.mock import MagicMock
 
 import pytest
 
@@ -114,7 +113,6 @@ def test_m3_nodes_register_and_execute_offline(tmp_path):
     )
     plan = json.loads(plan_json3)
     assert abs(sum(shot["duration"] for shot in plan["shots"]) - 14.0) < 1e-6
-    assert "<Video 1>" not in preview or True
 
     judge_node = NODE_CLASS_MAPPINGS["M3VisualReviewNode"]()
     verdict_json, status = judge_node.review(review_video="", section_prompt="", motion_report='{"status": "fail", "bad_frames": [3]}')

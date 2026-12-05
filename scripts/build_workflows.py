@@ -342,7 +342,7 @@ def m3_directed_dance_graph():
                 "widgets_values": ["A realistic full-body wardrobe-change dance in cinematic lighting.", "", ""]}
     graph["nodes"].insert(0, director)
     graph["links"] = [[1, 3, 0, 1, 0, "STRING"]]
-    graph["last_node_id"] = 4
+    graph["last_node_id"] = 3
     graph["last_link_id"] = 1
     instructions = (
         "M3-directed dance: the MiniMax-M3 Director enriches your prompt with scene, lighting, garment "
