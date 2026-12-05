@@ -156,9 +156,11 @@ def _emit(value, output=None):
 
 
 def _pipeline(args, **kwargs):
+    from m3_pipeline.config import DEFAULT_H3_PROFILE
     from m3_pipeline.pipeline import MiniMaxH3Pipeline
 
-    return MiniMaxH3Pipeline(args.server, args.root, kwargs.get("profile") or args.profile,
+    profile = kwargs.get("profile") or args.profile or os.environ.get("MM3_H3_PROFILE") or DEFAULT_H3_PROFILE
+    return MiniMaxH3Pipeline(args.server, args.root, profile,
                              os.environ.get("MM3_HTTP_USERNAME"), os.environ.get("MM3_HTTP_PASSWORD"),
                              progress=lambda message: print(message, file=sys.stderr, flush=True))
 
