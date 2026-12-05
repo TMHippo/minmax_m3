@@ -150,6 +150,12 @@ elif name in ("python", "python3", "python3.11"):
         if any("sageattention @" in arg for arg in args):
             (work / "sage-built").touch()
     elif args[:2] == ["-m", "m3_pipeline"]:
+        known = {"preflight", "download-models", "serve", "serve-m3", "generate", "benchmark", "direct",
+                 "storyboard", "dance-quality-setup", "dance-review", "dance-resume", "dance-auto-qa",
+                 "dance-wan", "export-workflows"}
+        first_positional = next((item for item in args[2:] if not item.startswith("-")), None)
+        if first_positional not in known:
+            sys.exit(f"mm3: invalid command order: {first_positional!r} (subcommand must come first)")
         if "preflight" in args and os.environ.get("MOCK_PREFLIGHT_FAIL"):
             sys.exit("Mock CUDA preflight failed")
         if "serve" in args:
