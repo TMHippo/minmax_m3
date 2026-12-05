@@ -1,0 +1,31 @@
+# Python
+__pycache__/
+*.py[cod]
+*.egg-info/
+.venv/
+.pytest_cache/
+build/
+dist/
+
+# Models, media, and job artifacts (never commit weights or outputs)
+*.safetensors
+*.pt
+*.ckpt
+models/
+output/
+jobs/
+projects/
+*.mp4
+*.webm
+*.wav
+
+# Runtime locks and environment
+*.lock
+.download.lock
+.mm3-*.env
+.env
+
+# Editors and OS
+.idea/
+.vscode/
+.DS_Store

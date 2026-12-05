@@ -1,0 +1,41 @@
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "minmax-m3"
+version = "0.1.0"
+description = "Hybrid MiniMax-M3 + MiniMax-H3 video, dance, and storyboard pipeline platform."
+readme = "README.md"
+requires-python = ">=3.11"
+license = { text = "MIT" }
+dependencies = [
+  "requests>=2.31",
+  "Pillow>=10.0",
+  "huggingface-hub>=0.30",
+  "psutil>=5.9",
+]
+
+[project.optional-dependencies]
+vision = [
+  "numpy>=1.26",
+  "opencv-python-headless>=4.9",
+  "mediapipe>=0.10",
+]
+dev = [
+  "pytest>=8",
+  "static-ffmpeg>=2.9",
+]
+
+[project.scripts]
+mm3 = "m3_pipeline.cli:main"
+
+[tool.setuptools.packages.find]
+include = ["m3_pipeline*"]
+
+[tool.setuptools.package-data]
+m3_pipeline = ["assets/**/*"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+addopts = "-ra"
