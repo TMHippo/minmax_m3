@@ -116,7 +116,8 @@ class RuntimePaths:
     def __post_init__(self) -> None:
         self.root = Path(self.root)
         if self.comfy is None:
-            self.comfy = self.root / "comfy"
+            # Matches the layout setup_vast.sh creates: $MM3_ROOT/ComfyUI.
+            self.comfy = self.root / "ComfyUI"
         if self.models is None:
             self.models = self.root / "models"
         if self.input is None:
