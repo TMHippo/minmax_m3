@@ -105,7 +105,7 @@ class MiniMaxH3Pipeline:
         steps: int = 25,
         turbo: bool = False,
         oom_fallback: bool = False,
-        use_m3_director: bool = False,
+        use_m3_director: bool = True,
         use_m3_qa: bool = False,
         frame_guides: tuple[tuple[int, str | Path], ...] = (),
         timeout: float = 21600,
@@ -305,7 +305,7 @@ class MiniMaxH3Pipeline:
                 video_path = self.client.download(candidates[0], job_dir / "generated.mp4")
                 media = verify_output(video_path, length)
                 attempt.update(status="completed", wall_seconds=time.monotonic() - attempt_start,
-                               server=outputs.get("h3_report", [None])[0])
+                               server=(outputs.get("h3_report") or [None])[0])
                 total = time.monotonic() - started
                 qa_verdict = self._judge(video_path, effective_prompt) if use_m3_qa else None
                 report.update(

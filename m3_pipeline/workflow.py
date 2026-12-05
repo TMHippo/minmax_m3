@@ -111,7 +111,8 @@ def validate_graph(graph: dict) -> dict:
     for node_id, node in graph.items():
         for key, value in node["inputs"].items():
             if isinstance(value, list):
-                if len(value) != 2 or str(value[0]) not in graph or not isinstance(value[1], int):
+                if (len(value) != 2 or str(value[0]) not in graph
+                        or not isinstance(value[1], int) or isinstance(value[1], bool)):
                     raise ValueError(f"Invalid connection {node_id}.{key}: {value}")
     if "145" in graph and graph["124"]["inputs"]["steps"] != 4:
         raise ValueError("Turbo graph must use four steps")

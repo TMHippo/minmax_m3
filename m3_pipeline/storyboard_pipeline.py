@@ -97,6 +97,7 @@ class MiniMaxStoryboardPipeline:
                         aspect_ratio=aspect_ratio,
                         steps=steps,
                         turbo=turbo,
+                        use_m3_qa=True,
                         frame_guides=guides,
                     )
                     attempts += 1
