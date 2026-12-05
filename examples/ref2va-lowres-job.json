@@ -1,0 +1,16 @@
+{
+  "prompt": "A confident dance in a studio, synchronized to the music.",
+  "reference_video": "input/dance.mp4",
+  "character_images": ["input/character.png"],
+  "clothing_images": ["input/outfit.png"],
+  "duration": 5.0,
+  "aspect_ratio": "3:2",
+  "megapixels": 0.34,
+  "seed": 123456789,
+  "steps": 25,
+  "turbo": false,
+  "scheduler": "simple",
+  "oom_fallback": true,
+  "use_m3_director": true,
+  "use_m3_qa": true
+}
