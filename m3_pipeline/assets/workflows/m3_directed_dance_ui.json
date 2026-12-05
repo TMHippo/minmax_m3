@@ -1,0 +1,161 @@
+{
+  "id": "5b1c37ea-9c05-4b5a-8ff7-4b1d21d8fa55",
+  "revision": 1,
+  "last_node_id": 4,
+  "last_link_id": 1,
+  "nodes": [
+    {
+      "id": 3,
+      "type": "M3DirectorPromptNode",
+      "pos": [
+        -720,
+        80
+      ],
+      "size": [
+        560,
+        300
+      ],
+      "flags": {},
+      "order": 0,
+      "mode": 0,
+      "inputs": [],
+      "outputs": [
+        {
+          "name": "prompt",
+          "type": "STRING",
+          "links": [
+            1
+          ],
+          "slot_index": 0
+        },
+        {
+          "name": "director_plan_json",
+          "type": "STRING",
+          "links": null,
+          "slot_index": 1
+        }
+      ],
+      "properties": {
+        "Node name for S&R": "M3DirectorPromptNode"
+      },
+      "widgets_values": [
+        "A realistic full-body wardrobe-change dance in cinematic lighting.",
+        "",
+        ""
+      ]
+    },
+    {
+      "id": 1,
+      "type": "H3DanceWorkflow",
+      "pos": [
+        80,
+        80
+      ],
+      "size": [
+        700,
+        1500
+      ],
+      "flags": {},
+      "order": 0,
+      "mode": 0,
+      "inputs": [
+        {
+          "name": "prompt",
+          "type": "STRING",
+          "link": 1,
+          "widget": {
+            "name": "prompt"
+          }
+        }
+      ],
+      "outputs": [
+        {
+          "name": "assembled_video",
+          "type": "VIDEO",
+          "links": null,
+          "slot_index": 0
+        },
+        {
+          "name": "output_path",
+          "type": "STRING",
+          "links": null,
+          "slot_index": 1
+        }
+      ],
+      "properties": {
+        "Node name for S&R": "H3DanceWorkflow"
+      },
+      "widgets_values": [
+        "Choose dance video",
+        "Keep original",
+        "Keep original",
+        "[]",
+        "",
+        123456789,
+        0.98,
+        5.0,
+        "source",
+        "int8-encoder",
+        25,
+        false,
+        12,
+        "[]",
+        0.0,
+        0.0,
+        1.0,
+        "auto",
+        "[]",
+        "pose_warn",
+        "",
+        false,
+        false
+      ]
+    },
+    {
+      "id": 2,
+      "type": "Note",
+      "pos": [
+        840,
+        80
+      ],
+      "size": [
+        460,
+        560
+      ],
+      "flags": {},
+      "order": 1,
+      "mode": 0,
+      "inputs": [],
+      "outputs": [],
+      "properties": {},
+      "widgets_values": [
+        "M3-directed dance: the MiniMax-M3 Director enriches your prompt with scene, lighting, garment and wardrobe-timeline direction before rendering. Reference image paths go into the director node (one per line, character first). Set MM3_MODE/MM3_API_BASE on the server for API mode; without it the director falls back to the deterministic prompt. The dance node renders every outfit section, anchors the joins, and writes reviews under output/mm3/dance/."
+      ]
+    }
+  ],
+  "links": [
+    [
+      1,
+      3,
+      0,
+      1,
+      0,
+      "STRING"
+    ]
+  ],
+  "groups": [],
+  "config": {},
+  "extra": {
+    "ds": {
+      "scale": 0.75,
+      "offset": [
+        0,
+        0
+      ]
+    },
+    "mm3_pipeline": {
+      "instructions": "M3-directed dance: the MiniMax-M3 Director enriches your prompt with scene, lighting, garment and wardrobe-timeline direction before rendering. Reference image paths go into the director node (one per line, character first). Set MM3_MODE/MM3_API_BASE on the server for API mode; without it the director falls back to the deterministic prompt. The dance node renders every outfit section, anchors the joins, and writes reviews under output/mm3/dance/."
+    }
+  },
+  "version": 0.4
+}
