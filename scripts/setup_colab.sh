@@ -27,6 +27,10 @@ if [ ! -d "$(printf '%q' "$MM3_REMOTE_ROOT/.git")" ]; then
   git clone --depth 1 "$(printf '%q' "$REPO_URL")" "$(printf '%q' "$MM3_REMOTE_ROOT")"
 fi
 cd "$(printf '%q' "$MM3_REMOTE_ROOT")"
+if [ -n "${MM3_GIT_SHA:-}" ]; then
+  git fetch --depth 1 origin "${MM3_GIT_SHA:-}" || true
+  git checkout --detach "${MM3_GIT_SHA:-}" || true
+fi
 bash setup.sh --root "$(printf '%q' "$MM3_REMOTE_ROOT")"
 REMOTE
 )
