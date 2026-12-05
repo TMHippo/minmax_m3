@@ -143,7 +143,9 @@ actual = metadata()
 sys.exit(0 if actual["sageattention_version"] == "2.2.0" and actual["sageattention_revision"] == sys.argv[1] else 1)
 PY
 then
-  MAX_JOBS="${MAX_JOBS:-4}" EXT_PARALLEL="${EXT_PARALLEL:-2}" \
+  # SageAttention's setup cannot always query the GPU (pip build hook); pin the arch.
+  SAGE_ARCH="${TORCH_CUDA_ARCH_LIST:-$(nvidia-smi --query-gpu=compute_cap --format=csv,noheader,nounits 2>/dev/null | head -n 1 | tr -d ' ')}"
+  MAX_JOBS="${MAX_JOBS:-4}" EXT_PARALLEL="${EXT_PARALLEL:-2}" TORCH_CUDA_ARCH_LIST="$SAGE_ARCH" \
   "$PYTHON" -m pip install -c "$MM3_ROOT/locks/torch-constraints.txt" \
   "sageattention @ git+https://github.com/thu-ml/SageAttention.git@$SAGE_REVISION" --no-build-isolation --no-deps --force-reinstall
 fi
