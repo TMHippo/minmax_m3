@@ -5,7 +5,7 @@
   "clothing_images": ["input/outfit.png"],
   "duration": 5.0,
   "aspect_ratio": "3:2",
-  "megapixels": 0.34,
+  "megapixels": 0.32,
   "seed": 123456789,
   "steps": 25,
   "turbo": false,

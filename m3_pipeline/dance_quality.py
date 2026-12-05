@@ -174,7 +174,7 @@ def review_section(source, generated, folder, *, pose_model=None, mode="preview"
         frames = sample_video_frames(preview, folder / "m3-frames", max_frames=6)
         verdict = judge.evaluate(frames, motion_report=result.get("motion"), section_prompt=section_prompt)
         result["m3_verdict"] = _verdict_dict(verdict)
-    pose_failed = result.get("motion", {}).get("status") == "fail"
+    pose_failed = result.get("motion", {}).get("status") != "pass"
     m3_rerender = bool(result.get("m3_verdict", {}).get("recommend_rerender"))
     if pose_failed or m3_rerender:
         result["status"] = "flagged"

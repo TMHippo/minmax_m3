@@ -1,5 +1,15 @@
 # Spec: hostvideo parity audit and restoration plan
 
+Status: IMPLEMENTED (same day). All section-A fixes restored; verification: `PromptBuilder.build`
+and `facial_motion_prompt` byte-identical against the original repo, `canvas(0.7,"16:9") ==
+(1152, 640)` and `reference_canvas(720,1280,1312,768) == (704, 1280)` match the original code
+exactly. Two extra finds beyond the audit, both fixed: `ReferenceManager.mapping` hardcoded
+`<Audio 2>` for standalone audio (original uses `<Audio 1>` without paired audio), and
+`prepare_audio` emitted AAC instead of the original PCM s16le. The audit's "0.98 MP gives
+1312x768" note was wrong: original and port both give 1344x768 (= MAX_PIXELS); verified by
+executing the original module. Tests updated to the restored contracts (real reference files,
+three M3 responses across the OOM retry, fake-server output carries native audio).
+
 Date: 2026-12-05. Scope: `~/work/hostvideo` (original, `h3_pipeline`) vs `~/work/minmax_m3`
 (port, `m3_pipeline`). Method: three parallel read-only audits (dance core, QA/resume/wan,
 base/CLI/server), diffing inputs, outputs, and behavior pair by pair.

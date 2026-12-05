@@ -42,8 +42,11 @@ def test_pipeline_runs_m3_director_oom_fallback_and_qa(tmp_path):
 
     m3 = MagicMock(spec=M3Client)
     m3.is_online.return_value = True
+    scene = {"scene_description": "Crisp studio dance with <Picture 1>.", "asset_warnings": []}
+    # One director answer per attempt (OOM retry runs the director again) + one judge verdict.
     m3.chat_json.side_effect = [
-        {"scene_description": "Crisp studio dance with <Picture 1>.", "asset_warnings": []},
+        scene,
+        dict(scene),
         {"scores": {"identity": 0.95, "garment": 0.93, "anatomy": 0.91, "motion_sync": 0.94}, "issues": [], "suggested_prompt_delta": ""},
     ]
 

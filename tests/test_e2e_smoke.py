@@ -91,8 +91,10 @@ class FakeComfyHandler(BaseHTTPRequestHandler):
             subprocess.run([
                 executable("ffmpeg"), "-nostdin", "-v", "error", "-y",
                 "-f", "lavfi", "-i", f"testsrc=size=64x64:rate={FPS}:duration={frames / FPS:.6f}",
-                "-frames:v", str(frames),
-                "-c:v", "libx264", "-pix_fmt", "yuv420p", str(output),
+                "-f", "lavfi", "-i", f"sine=frequency=440:duration={frames / FPS:.6f}",
+                "-shortest", "-frames:v", str(frames),
+                "-c:v", "libx264", "-pix_fmt", "yuv420p", "-c:a", "aac", "-ar", "48000", "-ac", "2",
+                str(output),
             ], check=True, capture_output=True)
             state["history"][prompt_id] = {
                 "status": {"status_str": "success", "completed": True,
@@ -188,8 +190,8 @@ class EndToEndSmokeTests(unittest.TestCase):
                              .read_text())
         roles = {entry["role"] for entry in mapping}
         self.assertIn("character identity and appearance", roles)
-        self.assertIn("dance audio embedded in the reference video", roles)
-        self.assertIn("music audio track for the generated video", roles)
+        self.assertIn("soundtrack, rhythm and audio atmosphere paired with <Video 1>", roles)
+        self.assertIn("standalone sound, music or voice reference", roles)
         workflow = json.loads(Path(payload["workflow_path"]).read_text())
         self.assertTrue(workflow["201"]["inputs"]["reference_mapping"])
         self.assertTrue(self.state["graphs"], "fake server must receive the workflow")

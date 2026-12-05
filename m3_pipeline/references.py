@@ -5,6 +5,7 @@ from __future__ import annotations
 import dataclasses
 import math
 import re
+from pathlib import Path
 
 FPS = 24
 MAX_FRAMES = 362
@@ -20,23 +21,12 @@ TAG_PATTERN = re.compile(r"<(Picture|Video|Audio) (\d+)>")
 
 CHARACTER_ROLE = "character identity and appearance"
 CLOTHING_ROLE = "clothing and garment details"
-ADDITIONAL_ROLE = "additional visual reference"
-VIDEO_ROLE = (
-    "choreography, body movement, facial expressions, head movement, "
-    "timing and camera movement"
-)
-PAIRED_AUDIO_ROLE = "dance audio embedded in the reference video"
-AUDIO_ROLE = "music audio track for the generated video"
+ADDITIONAL_ROLE = "additional visual style and scene reference"
+VIDEO_ROLE = "choreography, body movement, facial expressions, head movement, timing and camera movement"
+PAIRED_AUDIO_ROLE = "soundtrack, rhythm and audio atmosphere paired with <Video 1>"
+AUDIO_ROLE = "standalone sound, music or voice reference"
 
 MAX_IMAGES = 9
-
-
-def _floor_grid(value: float) -> int:
-    return max(GRID, int(value // GRID) * GRID)
-
-
-def _ceil_grid(value: float) -> int:
-    return max(GRID, int(math.ceil(value / GRID)) * GRID)
 
 
 def frame_count(duration: float) -> int:
@@ -51,24 +41,27 @@ def frame_count(duration: float) -> int:
         raise ValueError(
             f"duration must be between {MIN_DURATION} and {MAX_DURATION:.4f} seconds, got {duration}"
         )
+    # Exact expression from the pinned official ComfyMathExpression node.
     n = max(5, round(duration * FPS))
     return n + (5 - n % 17) % 17
 
 
 def canvas(megapixels: float, aspect_ratio: str = "16:9") -> tuple[int, int]:
     """Snap a megapixel target onto the 32-pixel grid without exceeding MAX_PIXELS."""
+    if not math.isfinite(megapixels) or not 0.1 <= megapixels <= 1:
+        raise ValueError("megapixels must be between 0.1 and 1.0")
     if aspect_ratio not in ASPECTS:
         raise ValueError(f"Unknown aspect ratio {aspect_ratio!r}; expected one of {sorted(ASPECTS)}")
     ratio_w, ratio_h = ASPECTS[aspect_ratio]
-    area = min(max(megapixels, 0.01), 1.0) * 1_000_000
-    height = _ceil_grid(math.sqrt(area * ratio_h / ratio_w))
-    width = _floor_grid(height * ratio_w / ratio_h)
+    scale = math.sqrt(megapixels * 1024 * 1024 / (ratio_w * ratio_h))
+    width, height = round(ratio_w * scale / GRID) * GRID, round(ratio_h * scale / GRID) * GRID
+    # A nominal 1.0 MP rounds above H3's trained area. Use its native cap.
     while width * height > MAX_PIXELS:
-        if width >= height:
+        if width / height >= ratio_w / ratio_h:
             width -= GRID
         else:
             height -= GRID
-    return width, height
+    return max(GRID, width), max(GRID, height)
 
 
 def reference_canvas(
@@ -78,20 +71,22 @@ def reference_canvas(
     output_height: int,
     mode: str = "match",
 ) -> tuple[int, int]:
-    """Compute the 32-pixel-snapped canvas for a reference image.
+    """Compute the 32-pixel-snapped canvas for one reference image.
 
-    ``match`` snaps the output canvas; ``max`` keeps the source aspect at the
-    largest size whose shorter side fits within ``MAX_REFERENCE_EDGE``.
+    ``match`` scales the source dimensions toward the output area, preserving
+    the source aspect; ``max`` keeps the source aspect at the largest size
+    whose shorter side fits within ``MAX_REFERENCE_EDGE``.
     """
+    if mode not in ("match", "max"):
+        raise ValueError("ref_image_size must be match or max")
     if mode == "match":
-        return _floor_grid(output_width), _floor_grid(output_height)
-    if mode == "max":
+        scale = min(1.0, math.sqrt(output_width * output_height / (width * height)))
+    else:
         scale = min(1.0, MAX_REFERENCE_EDGE / min(width, height))
-        return _floor_grid(width * scale), _floor_grid(height * scale)
-    raise ValueError(f"Unknown reference canvas mode {mode!r}; expected 'match' or 'max'")
+    return max(GRID, round(width * scale / GRID) * GRID), max(GRID, round(height * scale / GRID) * GRID)
 
 
-@dataclasses.dataclass
+@dataclasses.dataclass(frozen=True)
 class Reference:
     """One connected reference input addressed by its native H3 tag."""
 
@@ -103,16 +98,17 @@ class Reference:
         return {"tag": self.tag, "role": self.role, "path": self.path}
 
 
-def _picture_tag(index: int) -> str:
-    return f"<Picture {index}>"
-
-
 def facial_motion_prompt(identity_reference: str) -> str:
-    """Return the facial-identity instruction pinned to one reference image."""
-    return (
-        f"Use {identity_reference} for facial identity: keep the face, hairstyle, "
-        "and distinctive features exactly consistent throughout the whole video."
-    )
+    """Separate static facial identity from the source video's performance."""
+    return (f"Use {identity_reference} for facial identity, facial proportions, skin tone and hair throughout the shot. "
+            "Transfer the visible facial performance from <Video 1> at the corresponding moments: "
+            "eye blinks, gaze changes, eyebrow movements, smiles, mouth opening and lip movements, "
+            "and head turns and tilts, synchronized with the source body movement. "
+            "Preserve the selected character's facial identity as their expression changes; "
+            "do not import a different person's facial features. "
+            "The character photograph and generated continuity images must not freeze the facial expression or head pose. "
+            "Follow the visible mouth movement in the video rather than inventing speech or lip sync from the music. "
+            "When the source face is hidden or unclear, maintain natural temporal continuity without inventing exaggerated expressions.")
 
 
 class ReferenceManager:
@@ -124,19 +120,20 @@ class ReferenceManager:
         clothing_images=(),
         additional_reference_images=(),
     ) -> list[Reference]:
-        collected = [
-            (str(path), CHARACTER_ROLE) for path in character_images
-        ] + [
-            (str(path), CLOTHING_ROLE) for path in clothing_images
-        ] + [
-            (str(path), ADDITIONAL_ROLE) for path in additional_reference_images
-        ]
-        if len(collected) > MAX_IMAGES:
-            raise ValueError(f"At most {MAX_IMAGES} reference images are supported, got {len(collected)}")
-        return [
-            Reference(_picture_tag(index), role, path)
-            for index, (path, role) in enumerate(collected, start=1)
-        ]
+        refs: list[Reference] = []
+        for role, paths in ((CHARACTER_ROLE, character_images or ()),
+                            (CLOTHING_ROLE, clothing_images or ()),
+                            (ADDITIONAL_ROLE, additional_reference_images or ())):
+            if isinstance(paths, (str, Path)):
+                raise ValueError("Image groups must be lists, not a single path")
+            for path in paths:
+                p = Path(path).expanduser().resolve()
+                if not p.is_file():
+                    raise FileNotFoundError(p)
+                refs.append(Reference(f"<Picture {len(refs) + 1}>", role, str(p)))
+        if len(refs) > MAX_IMAGES:
+            raise ValueError(f"At most {MAX_IMAGES} reference images are supported, got {len(refs)}")
+        return refs
 
     @staticmethod
     def mapping(
@@ -149,14 +146,17 @@ class ReferenceManager:
             raise ValueError(f"At most {MAX_IMAGES} reference images are supported, got {len(images)}")
         if paired_audio and video is None:
             raise ValueError("paired_audio=True requires a reference video")
-        references = [dataclasses.replace(image) for image in images]
-        if paired_audio:
-            references.append(Reference("<Audio 1>", PAIRED_AUDIO_ROLE, str(video)))
-        if video is not None:
-            references.append(Reference("<Video 1>", VIDEO_ROLE, str(video)))
-        if audio is not None:
-            references.append(Reference("<Audio 2>", AUDIO_ROLE, str(audio)))
-        return references
+        refs = list(images)
+        audio_index = 1
+        if video:
+            # Native H3 presents paired audio before that video to Qwen.
+            if paired_audio:
+                refs.append(Reference("<Audio 1>", PAIRED_AUDIO_ROLE, str(video)))
+                audio_index += 1
+            refs.append(Reference("<Video 1>", VIDEO_ROLE, str(video)))
+        if audio:
+            refs.append(Reference(f"<Audio {audio_index}>", AUDIO_ROLE, str(audio)))
+        return refs
 
 
 class PromptBuilder:
@@ -172,16 +172,23 @@ class PromptBuilder:
 
     @classmethod
     def build(cls, prompt: str, references: list[Reference]) -> str:
+        if not isinstance(prompt, str) or not prompt.strip():
+            raise ValueError("prompt must be a nonempty string")
         cls.validate_tags(prompt, references)
-        parts = [prompt.strip()]
-        pictures = [reference for reference in references if reference.tag.startswith("<Picture")]
-        videos = [reference for reference in references if reference.tag.startswith("<Video")]
-        if pictures:
-            parts.append(facial_motion_prompt(pictures[0].tag))
-        if videos:
-            parts.append(
-                f"Transfer the visible facial performance from {videos[0].tag} onto the "
-                "character from the picture references; follow its body motion, timing, "
-                "and camera movement faithfully."
-            )
-        return " ".join(parts)
+        tags = {reference.tag for reference in references}
+        descriptions = [f"{reference.tag} defines {reference.role}." for reference in references]
+        identity = [reference.tag for reference in references if reference.role.startswith("character")]
+        clothing = [reference.tag for reference in references if reference.role.startswith("clothing")]
+        instructions = []
+        if identity:
+            instructions.append(f"Use {', '.join(identity)} for the same person's face, hair, identity and body proportions throughout the shot.")
+        if clothing:
+            instructions.append(f"Dress the person in the clothing from {', '.join(clothing)}; maintain garment shape, color, patterns and details throughout the shot.")
+        if "<Video 1>" in tags:
+            instructions.append("Follow <Video 1> for choreography, pose sequence, facial performance, timing and camera motion.")
+            instructions.append(facial_motion_prompt(', '.join(identity) if identity else "the original dancer in <Video 1>"))
+        if any(reference.tag.startswith("<Audio") for reference in references):
+            instructions.append("Generate native synchronized audio guided by the assigned audio references.")
+        else:
+            instructions.append("Generate native synchronized audio appropriate to the scene.")
+        return "\n\n".join(descriptions + instructions + [prompt.strip(), "One continuous shot, natural body motion, coherent hands and limbs, consistent identity and outfit."])

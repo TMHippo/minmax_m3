@@ -5,7 +5,7 @@ from m3_pipeline.m3_director import M3Director
 from m3_pipeline.references import Reference
 
 
-def test_director_offline_fallback_builds_deterministic_prompt_and_equal_durations():
+def test_director_offline_fallback_builds_deterministic_prompt_and_equal_durations(tmp_path):
     director = M3Director(M3Client(M3Config(mode="offline")))
     refs = [
         Reference("<Picture 1>", "character identity and appearance", "/tmp/c.png"),
@@ -16,7 +16,12 @@ def test_director_offline_fallback_builds_deterministic_prompt_and_equal_duratio
     assert plan.source == "deterministic_fallback"
     assert "<Picture 1>" in plan.effective_prompt and "<Video 1>" in plan.effective_prompt
 
-    dance_plan = director.direct_dance("Smooth dance", total_duration=12.0, outfit_images=["a.png", "b.png", "c.png"])
+    outfits = []
+    for name in ("a", "b", "c"):
+        outfit = tmp_path / f"{name}.png"
+        outfit.write_bytes(b"x")
+        outfits.append(str(outfit))
+    dance_plan = director.direct_dance("Smooth dance", total_duration=12.0, outfit_images=outfits)
     assert dance_plan.outfit_durations == [4.0, 4.0, 4.0]
 
 

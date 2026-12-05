@@ -28,8 +28,17 @@ def test_cli_preflight_serve_and_serve_m3(capsys, tmp_path, monkeypatch):
     assert "--watchdog-timeout 3600" in sglang and "--skip-server-warmup" in sglang
 
 
-def test_cli_direct_and_storyboard_plan_only(capsys):
-    assert main(["direct", "--job", "examples/ref2va-job.json"]) == 0
+def test_cli_direct_and_storyboard_plan_only(capsys, tmp_path):
+    from PIL import Image
+
+    char = tmp_path / "character.png"
+    outfit = tmp_path / "outfit.png"
+    Image.new("RGB", (64, 64), (10, 20, 30)).save(char)
+    Image.new("RGB", (64, 64), (40, 50, 60)).save(outfit)
+    job = tmp_path / "direct-job.json"
+    job.write_text(json.dumps({"prompt": "Studio dance", "character_images": [str(char)],
+                               "clothing_images": [str(outfit)]}), encoding="utf-8")
+    assert main(["direct", "--job", str(job)]) == 0
     plan = _out(capsys)
     assert plan["source"] == "deterministic_fallback"
     assert "<Picture 1>" in plan["effective_prompt"]
