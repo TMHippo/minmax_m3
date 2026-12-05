@@ -28,6 +28,7 @@ def parser() -> argparse.ArgumentParser:
 
     p = subs.add_parser("download-models", help="Download and verify the H3 checkpoints")
     p.add_argument("--profile", default=None)
+    p.add_argument("--root", default=None)
     p.add_argument("--verify-existing", action="store_true", help="Re-hash files already on disk")
 
     p = subs.add_parser("serve", help="Run the managed ComfyUI H3 server")

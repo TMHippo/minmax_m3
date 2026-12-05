@@ -81,3 +81,16 @@ def test_mm3_console_help():
                     "direct", "storyboard", "dance-quality-setup", "dance-review", "dance-resume",
                     "dance-auto-qa", "dance-wan", "export-workflows"):
         assert command in result.stdout
+
+
+def test_media_subcommands_accept_root(tmp_path):
+    from m3_pipeline.cli import parser
+
+    # download-models / preflight / serve each take --root; parse must not reject it.
+    for argv in (
+        ["download-models", "--root", str(tmp_path), "--profile", "int8-encoder"],
+        ["preflight", "--root", str(tmp_path), "--local"],
+        ["serve", "--root", str(tmp_path), "--print-command"],
+    ):
+        args = parser().parse_args(argv)
+        assert args.root == str(tmp_path)
