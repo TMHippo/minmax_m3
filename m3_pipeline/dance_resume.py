@@ -9,7 +9,22 @@ import uuid
 from pathlib import Path
 
 from m3_pipeline.config import write_json
-from m3_pipeline.dance_quality import approved, sha256, sample_video_frames
+from m3_pipeline.dance_quality import approved, sha256, sample_video_frames, _verdict_dict
+
+INCOMPLETE_STATUSES = {"planned", "running", "failed", "interrupted"}
+
+
+def _flagged_indices(sections) -> list[int]:
+    """Sections needing rerender: unapproved flagged renders plus incomplete ones."""
+    flagged = []
+    for section in sections:
+        if section.get("status") in INCOMPLETE_STATUSES:
+            flagged.append(section["index"])
+        elif (section.get("status") == "completed"
+              and section.get("quality", {}).get("status") == "flagged"
+              and not approved(section)):
+            flagged.append(section["index"])
+    return flagged
 
 
 def selected_sections(report, selected):
@@ -90,6 +105,8 @@ class AutoRerenderController:
     def __init__(self, comfy_client, judge=None, max_rounds: int = 2):
         self.client = comfy_client
         self.judge = judge
+        if isinstance(max_rounds, bool) or not isinstance(max_rounds, int) or max_rounds < 1:
+            raise ValueError("max_rounds must be a positive integer")
         self.max_rounds = max_rounds
 
     def _apply_judge(self, report_path: Path) -> None:
@@ -108,14 +125,7 @@ class AutoRerenderController:
                     and Path(preview).is_file() and "m3_verdict" not in quality):
                 frames = sample_video_frames(preview, Path(preview).parent / "m3-frames", max_frames=6)
                 verdict = self.judge.evaluate(frames, motion_report=quality.get("motion"))
-                quality["m3_verdict"] = {
-                    "status": verdict.status,
-                    "scores": dict(verdict.scores),
-                    "issues": list(verdict.issues),
-                    "suggested_prompt_delta": verdict.suggested_prompt_delta,
-                    "recommend_rerender": bool(verdict.recommend_rerender),
-                    "source": verdict.source,
-                }
+                quality["m3_verdict"] = _verdict_dict(verdict)
                 if verdict.recommend_rerender:
                     quality["status"] = "flagged"
                 section["quality"] = quality
@@ -133,16 +143,11 @@ class AutoRerenderController:
         while rounds < self.max_rounds:
             self._apply_judge(report_path)
             report = json.loads(report_path.read_text())
-            flagged = [
-                s["index"] for s in report["sections"]
-                if s.get("status") == "completed"
-                and s.get("quality", {}).get("status") == "flagged"
-                and not approved(s)
-            ]
+            flagged = _flagged_indices(report["sections"])
             if not flagged:
                 break
             rounds += 1
-            seed = base_seed + rounds - 1
+            seed = base_seed + rounds
             graph = {"1": {"class_type": "H3DanceResume", "inputs": {
                 "job_directory": job_directory,
                 "sections": json.dumps(flagged),
@@ -153,8 +158,5 @@ class AutoRerenderController:
         report = json.loads(report_path.read_text())
         report["auto_qa_history"] = history
         write_json(report_path, report)
-        remaining = [
-            s["index"] for s in report["sections"]
-            if s.get("quality", {}).get("status") == "flagged" and not approved(s)
-        ]
+        remaining = _flagged_indices(report["sections"])
         return {"rounds_executed": rounds, "remaining_flagged": remaining, "history": history}

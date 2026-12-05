@@ -166,8 +166,12 @@ def review_section(source, generated, folder, *, pose_model=None, mode="preview"
         result["motion"] = compare_poses(extract_poses(source, pose_model), extract_poses(generated, pose_model))
         result["pose_model_sha256"] = sha256(pose_model)
     if m3_judge is not None or mode == "m3_auto":
+        judge = m3_judge
+        if judge is None:
+            from m3_pipeline.m3_qa import M3VisualJudge
+            judge = M3VisualJudge()
         frames = sample_video_frames(preview, folder / "m3-frames", max_frames=6)
-        verdict = m3_judge.evaluate(frames, motion_report=result.get("motion"), section_prompt=section_prompt)
+        verdict = judge.evaluate(frames, motion_report=result.get("motion"), section_prompt=section_prompt)
         result["m3_verdict"] = _verdict_dict(verdict)
     pose_failed = result.get("motion", {}).get("status") == "fail"
     m3_rerender = bool(result.get("m3_verdict", {}).get("recommend_rerender"))
