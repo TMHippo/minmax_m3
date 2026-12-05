@@ -1,0 +1,17 @@
+{
+  "reference_video": "input/dance.mp4",
+  "character_images": ["input/character.png"],
+  "clothing_images": ["input/outfit-red.png", "input/outfit-blue.png"],
+  "outfit_durations": [7.5, 7.5],
+  "transition_seconds": 1.0,
+  "prompt": "A confident wardrobe-change dance. Two outfits shown in order with a smooth transformation at the change point.",
+  "seed": 123456789,
+  "megapixels": 0.98,
+  "max_section_seconds": 5.0,
+  "audio_mode": "source",
+  "steps": 25,
+  "turbo": false,
+  "quality_mode": "pose_warn",
+  "use_m3_director": true,
+  "use_m3_qa": true
+}

@@ -1,0 +1,12 @@
+{
+  "wan_repository": "/opt/Wan2.2-Animate-14B",
+  "checkpoint_directory": "/opt/Wan2.2-Animate-14B/checkpoints",
+  "python": "/opt/wan-venv/bin/python",
+  "reference_video": "input/dance.mp4",
+  "outfit_character_image": "input/character-in-target-outfit.png",
+  "output_directory": "jobs/wan-compare",
+  "seed": 123456789,
+  "steps": 20,
+  "relighting": false,
+  "pose_model": ""
+}
