@@ -41,6 +41,12 @@ def _ceil_grid(value: float) -> int:
 
 def frame_count(duration: float) -> int:
     """Return the native ``17k + 5`` frame count for a duration in seconds."""
+    if duration is None:
+        raise ValueError("duration is required")
+    try:
+        duration = float(duration)
+    except (TypeError, ValueError) as error:
+        raise ValueError(f"duration must be a number, got {duration!r}") from error
     if not (MIN_DURATION <= duration <= MAX_DURATION):
         raise ValueError(
             f"duration must be between {MIN_DURATION} and {MAX_DURATION:.4f} seconds, got {duration}"
@@ -141,6 +147,8 @@ class ReferenceManager:
     ) -> list[Reference]:
         if len(images) > MAX_IMAGES:
             raise ValueError(f"At most {MAX_IMAGES} reference images are supported, got {len(images)}")
+        if paired_audio and video is None:
+            raise ValueError("paired_audio=True requires a reference video")
         references = [dataclasses.replace(image) for image in images]
         if paired_audio:
             references.append(Reference("<Audio 1>", PAIRED_AUDIO_ROLE, str(video)))

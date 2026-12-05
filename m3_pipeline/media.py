@@ -18,6 +18,8 @@ _RESOLVED: dict[str, str] = {}
 def executable(name: str) -> str:
     """Resolve ffmpeg/ffprobe: env var, then PATH, then static_ffmpeg download."""
     key = name.lower()
+    if key not in ("ffmpeg", "ffprobe"):
+        raise ValueError(f"Unknown media executable {name!r}; expected 'ffmpeg' or 'ffprobe'")
     if key in _RESOLVED:
         return _RESOLVED[key]
     env_override = os.environ.get(name.upper())
@@ -36,13 +38,14 @@ def executable(name: str) -> str:
     return resolved
 
 
-def run(command: list[str]) -> str:
-    """Run a subprocess, raising RuntimeError with stderr on failure."""
+def run(command: list[str], timeout: float | None = 600.0) -> str:
+    """Run a subprocess, raising RuntimeError with stderr on failure or hang."""
     completed = subprocess.run(
         command,
         stdin=subprocess.DEVNULL,
         capture_output=True,
         text=True,
+        timeout=timeout,
     )
     if completed.returncode != 0:
         raise RuntimeError(
@@ -190,7 +193,7 @@ def verify_output(path: str | Path, expected_frames: int | None = None) -> dict:
     video_streams = [s for s in info.get("streams", []) if s.get("codec_type") == "video"]
     if not video_streams:
         raise RuntimeError(f"Output has no video stream: {path}")
-    frame_total = int(video_streams[0].get("nb_frames") or 0) or count_frames(path)
+    frame_total = count_frames(path)
     info["frame_count"] = frame_total
     if expected_frames is not None and frame_total != expected_frames:
         raise RuntimeError(
