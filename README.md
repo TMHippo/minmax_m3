@@ -36,11 +36,16 @@ bash setup.sh
 # 2. Generate one clip from a job spec (offline M3 mode needs no API key)
 mm3 generate --job examples/ref2va-job.json
 
-# 3. Multi-outfit dance with music
+# 3. M3-directed clip with an outfit reference
 mm3 generate --job examples/m3-directed-dance-job.json
 
 # 4. Multi-shot storyboard (M3 plans shots; bridging keeps continuity)
 mm3 storyboard --job examples/m3-storyboard-job.json
+
+# 5. Multi-outfit dance with music: open the dance workflow in ComfyUI
+mm3 export-workflows --directory workflows && \
+  # load workflows/m3_directed_dance_ui.json (or dance_scene_multiple_outfits_ui.json)
+  # at http://localhost:8188, wire your photos + music, and queue
 ```
 
 Point `MM3_MODE=api`, `MM3_API_BASE`, `MM3_API_KEY` at any MiniMax-M3 endpoint to enable the
@@ -92,7 +97,7 @@ Every provider wrapper runs the same provider-agnostic `setup.sh` inside the ins
 
 ```bash
 pip install -e ".[dev]"
-pytest                          # 54 tests, hermetic (mock ComfyUI nodes, fake tools)
+pytest                          # 57 tests, hermetic (mock ComfyUI nodes, fake tools)
 node tests/dance_uploads.mjs    # browser-JS upload widget scenarios
 bash -n setup.sh scripts/*.sh   # shell syntax gate
 python scripts/build_workflows.py  # regenerate deterministic workflow presets

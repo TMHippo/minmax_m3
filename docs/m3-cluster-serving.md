@@ -38,7 +38,7 @@ Engine flags (`server.py`):
 
 - **vLLM**: `--tensor-parallel-size`, `--block-size 128`,
   `--tool-call-parser minimax_m3 --reasoning-parser minimax_m3 --trust-remote-code`
-- **SGLang**: same parsers plus `--watchdog-timeout 3600 --skip-server-warmup`
+- **SGLang**: `--watchdog-timeout 3600 --skip-server-warmup --trust-remote-code`
 
 ## Pointing the pipeline at the cluster
 
@@ -46,7 +46,7 @@ Engine flags (`server.py`):
 export MM3_MODE=api
 export MM3_API_BASE=http://<cluster-host>:8000/v1
 export MM3_API_KEY=not-needed-for-local
-mm3 preflight --check-m3     # probes /v1/models + a live chat round-trip
+mm3 preflight --check-m3     # probes GET /models on the configured endpoint
 mm3 generate --job examples/m3-directed-dance-job.json
 ```
 

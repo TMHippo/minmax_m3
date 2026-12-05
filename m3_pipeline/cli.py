@@ -11,6 +11,7 @@ import sys
 from pathlib import Path
 
 PROGRAM = "mm3"
+DEFAULT_STORYBOARD_DURATION = 10.0
 
 
 def parser() -> argparse.ArgumentParser:
@@ -244,13 +245,13 @@ def run(args) -> int:
         job = read_job(args.job)
         plan = M3StoryboardPlanner(M3Client()).plan(
             job["concept"],
-            total_duration=job.get("total_duration", 15.0),
+            total_duration=job.get("total_duration", DEFAULT_STORYBOARD_DURATION),
             max_shot_duration=job.get("max_shot_duration", 5.0),
             outfit_count=job.get("outfit_count", len(job.get("clothing_images") or []) or 1),
             aspect_ratio=job.get("aspect_ratio", "16:9"),
         )
         data = dataclasses.asdict(plan)
-        data["total_duration"] = job.get("total_duration", 15.0)
+        data["total_duration"] = job.get("total_duration", DEFAULT_STORYBOARD_DURATION)
         if args.plan_only:
             _emit(data, job.get("output") if args.output is None else args.output)
             return 0
@@ -261,7 +262,7 @@ def run(args) -> int:
             character_images=job.get("character_images") or [],
             clothing_images=job.get("clothing_images") or [],
             reference_audio=job.get("reference_audio"),
-            total_duration=job.get("total_duration", 10.0),
+            total_duration=job.get("total_duration", DEFAULT_STORYBOARD_DURATION),
             max_shot_duration=job.get("max_shot_duration", 5.0),
             megapixels=job.get("megapixels", 0.98),
             aspect_ratio=job.get("aspect_ratio", "16:9"),

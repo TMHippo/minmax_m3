@@ -36,6 +36,8 @@ def _extract_last_frame(video_path: str | Path, destination: str | Path) -> str:
         "-frames:v", "1",
         str(destination),
     ])
+    if not destination.is_file():
+        raise RuntimeError(f"Continuity frame extraction produced no file: {destination}")
     return str(destination)
 
 

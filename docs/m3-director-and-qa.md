@@ -11,22 +11,23 @@ bearer auth, `chat_template_kwargs: {"thinking": ...}` control, retries on 429/5
 
 ## Director (`m3_director.py`)
 
-`M3Director.direct_ref2va(prompt, images, duration, outfits, video_keyframes=...)` returns:
+`M3Director.direct_ref2va(user_prompt, references, video_keyframes=())` returns:
 
 ```python
 DirectorPlan(
     effective_prompt=...,      # enriched prompt actually sent to H3
     scene_notes=...,           # staging, lighting, camera intent
-    outfit_durations=[...],    # seconds per outfit, normalized to the total
-    transition_seconds=...,    # suggested mid-dance wardrobe-change window
-    asset_warnings=[...],      # e.g. clothing image count mismatch
+    outfit_durations=[],       # always empty for Ref2VA (single clip)
+    transition_seconds=0.0,    # always 0.0 for Ref2VA
+    asset_warnings=[...],      # e.g. missing reference roles
     source=...,                # "m3_api" | "deterministic_fallback"
 )
 ```
 
-Offline fallback: `PromptBuilder.build(prompt, refs)` — deterministic role-tagged prompt, equal
-outfit durations. Any online failure also degrades to this (with an `asset_warnings` note) rather
-than failing the generation. `direct_dance(...)` does the same for multi-outfit dance sections.
+`M3Director.direct_dance(...)` is the multi-outfit variant: it fills `outfit_durations` and
+`transition_seconds` from the music plan. Offline fallback: `PromptBuilder.build(prompt, refs)` —
+deterministic role-tagged prompt, equal outfit durations. Any online failure also degrades to this
+(with an `asset_warnings` note) rather than failing the generation.
 
 Preview without GPU spend: `mm3 direct --job job.json`.
 

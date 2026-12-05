@@ -28,7 +28,7 @@ from m3_pipeline.dance_nodes import (
 )
 from m3_pipeline.config import DEFAULT_H3_PROFILE, H3_PROFILES, write_json
 from m3_pipeline.dance_media import normalize_dance_video, extract_frame, slice_dance_video, assemble_dance_video
-from m3_pipeline.dance_workflow import KEEP_ORIGINAL, dance_canvas, section_references, dance_prompt, assembly_plan, guide_frames
+from m3_pipeline.dance_workflow import KEEP_ORIGINAL, dance_canvas, section_references, dance_prompt, assembly_plan
 from m3_pipeline.media import prepare_image, probe, verify_output
 from m3_pipeline.references import FPS
 from m3_pipeline.workflow import build_workflow, add_frame_guides
@@ -177,7 +177,7 @@ class H3DanceWorkflowFast:
         sections = plan_sections(total_frames, outfits, durations, max_section_seconds, context_frames)
         for s in sections:
             s["kind"] = "stable"
-        transition_seconds = transition_seconds or 1.0
+        transition_seconds = 1.0 if transition_seconds is None else transition_seconds
         transitions = plan_transitions(sections, transition_seconds)
         for s in transitions:
             if s["generation_seconds"] > max_section_seconds:
@@ -187,12 +187,6 @@ class H3DanceWorkflowFast:
             with Image.open(input_path(a["image"])) as image:
                 if image.size != (width, height):
                     raise ValueError(f"Edited anchor {a['image']} must match the output canvas {width}x{height}; cropping would change the pose")
-        if anchor_mode == "supplied":
-            for s in sections:
-                required = {s["start_frame"], s["end_frame"] - 1}
-                available = {a["frame"] for a in supplied if a["outfit_index"] == s["outfit_index"]}
-                if not required <= available:
-                    raise ValueError(f"Supplied anchor mode requires core endpoint images for section {s['index']}: {sorted(required - available)}")
         anchor = extract_frame(normalized, inputs / "source-anchor.png", 0)
         report = {"pipeline": "boundary-refinement-v1", "job_id": job_id, "status": "planned", "reference_video": str(source),
                   "character_image": character, "background_image": background, "outfit_images": outfits,
@@ -276,7 +270,7 @@ class H3DanceWorkflowFast:
                 # Carry a pose from the preceding same-outfit render's FUTURE
                 # context at this core's opening timestamp. Never anchor old
                 # clothes into a new outfit or mistake last-frame for t=0.
-                if index > 1 and anchor_mode != "off":
+                if index > 1:
                     before = sections[index - 2]
                     frame = section["start_frame"]
                     if before["outfit_index"] == section["outfit_index"] and frame < before["reference_start_frame"] + before["generation_frames"] and not any(a["frame"] == frame for a in chosen):
@@ -285,21 +279,6 @@ class H3DanceWorkflowFast:
                             "video_path": str(work / f"section-{before['index']}" / "generated.mp4"),
                             "frame": frame - before["reference_start_frame"], "image_path": str(image_path), "context": ["200", 0]}}
                         guides.append((frame - section["reference_start_frame"], image_path))
-                if anchor_mode == "auto":
-                    import copy
-                    prepass = copy.deepcopy(template)
-                    prepass["200"]["inputs"]["phase"] = "anchor"
-                    prepass["92"]["class_type"] = "H3DanceSaveAnchors"
-                    if guides:
-                        add_frame_guides(prepass, guides)
-                        if "450" in prepass:
-                            prepass[str(500 + 2*(len(guides)-1))]["inputs"]["dependency"] = ["450", 0]
-                    write_json(section_dir / "anchor-workflow-api.json", prepass)
-                    copied_anchor = add_section_graph(graph, prepass, f"{index}_anchor", shared_models)
-                    if previous:
-                        copied_anchor["200"].set_input("previous_section", previous)
-                    existing = {g[0] for g in guides}
-                    guides += [(f, section_dir / f"anchor-{f}.png") for f in guide_frames(section) if f not in existing]
                 if guides:
                     add_frame_guides(template, guides)
                     if "450" in template:
@@ -310,8 +289,6 @@ class H3DanceWorkflowFast:
             write_json(section_dir / "references.json", [r.dict() for r in mapping])
             (section_dir / "prompt.txt").write_text(effective_prompt + "\n")
             copied = add_section_graph(graph, template, index, shared_models)
-            if section["kind"] == "stable" and anchor_mode == "auto":
-                copied["200"].set_input("anchor_pass", copied_anchor["92"].out(0))
             if previous:
                 copied["200"].set_input("previous_section", previous)
             previous = copied["92"].out(0)

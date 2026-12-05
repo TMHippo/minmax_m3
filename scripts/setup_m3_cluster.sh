@@ -6,6 +6,8 @@ set -euo pipefail
 umask 077
 
 SOURCE_DIR="$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")/.." && pwd)"
+# The spec probe imports m3_pipeline relative to this checkout.
+cd "$SOURCE_DIR"
 ENGINE=vllm
 PROFILE=m3.1-flash-nvfp4
 TP_SIZE=""
@@ -99,7 +101,7 @@ else
 fi
 if [[ "$DOWNLOAD" == true && -z "$MODEL_DIR" ]]; then
   echo '[3/3] Downloading HuggingFace weights (resumable).'
-  "$PYTHON" -c "from huggingface_hub import snapshot_download; snapshot_download('$REPO_ID', local_dir='$MM3_ROOT/weights/$REPO_ID')"
+  "$PYTHON" -c 'from huggingface_hub import snapshot_download; import sys; snapshot_download(sys.argv[1], local_dir=sys.argv[2])' "$REPO_ID" "$MM3_ROOT/weights/$REPO_ID"
   MODEL_DIR="$MM3_ROOT/weights/$REPO_ID"
 fi
 MODEL_DIR="${MODEL_DIR:-$MM3_ROOT/weights/$REPO_ID}"

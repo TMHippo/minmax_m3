@@ -22,12 +22,12 @@ REPO_URL="${MM3_REPO_URL:?Set MM3_REPO_URL to the git remote of this checkout.}"
 echo "[colab] Installing on $MM3_REMOTE_ROOT."
 REMOTE_SCRIPT=$(cat <<REMOTE
 set -euo pipefail
-mkdir -p "$MM3_REMOTE_ROOT"
-if [ ! -d "$MM3_REMOTE_ROOT/.git" ]; then
-  git clone --depth 1 "$REPO_URL" "$MM3_REMOTE_ROOT"
+mkdir -p "$(printf '%q' "$MM3_REMOTE_ROOT")"
+if [ ! -d "$(printf '%q' "$MM3_REMOTE_ROOT/.git")" ]; then
+  git clone --depth 1 "$(printf '%q' "$REPO_URL")" "$(printf '%q' "$MM3_REMOTE_ROOT")"
 fi
-cd "$MM3_REMOTE_ROOT"
-bash setup.sh --root "$MM3_REMOTE_ROOT"
+cd "$(printf '%q' "$MM3_REMOTE_ROOT")"
+bash setup.sh --root "$(printf '%q' "$MM3_REMOTE_ROOT")"
 REMOTE
 )
 colab ssh -s "$SESSION" -- bash -lc "$REMOTE_SCRIPT"

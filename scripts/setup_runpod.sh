@@ -26,11 +26,11 @@ REPO_URL="${MM3_REPO_URL:?Set MM3_REPO_URL to the git remote of this checkout.}"
 echo "[runpod] Installing on pod $POD_ID at $MM3_REMOTE_ROOT."
 REMOTE_SCRIPT=$(cat <<REMOTE
 set -euo pipefail
-mkdir -p "$MM3_REMOTE_ROOT"
-if [ ! -d "$MM3_REMOTE_ROOT/.git" ]; then
-  git clone --depth 1 "$REPO_URL" "$MM3_REMOTE_ROOT"
+mkdir -p "$(printf '%q' "$MM3_REMOTE_ROOT")"
+if [ ! -d "$(printf '%q' "$MM3_REMOTE_ROOT/.git")" ]; then
+  git clone --depth 1 "$(printf '%q' "$REPO_URL")" "$(printf '%q' "$MM3_REMOTE_ROOT")"
 fi
-cd "$MM3_REMOTE_ROOT"
+cd "$(printf '%q' "$MM3_REMOTE_ROOT")"
 if [ -n "\${MM3_GIT_SHA:-}" ]; then
   git fetch --depth 1 origin "\${MM3_GIT_SHA:-}" || true
   git checkout --detach "\${MM3_GIT_SHA:-}" || true

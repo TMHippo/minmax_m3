@@ -10,6 +10,7 @@ from __future__ import annotations
 import hashlib
 import json
 import math
+import os
 from pathlib import Path
 import urllib.request
 
@@ -29,7 +30,7 @@ def download_pose_model(destination):
     destination = Path(destination)
     destination.parent.mkdir(parents=True, exist_ok=True)
     if not destination.exists():
-        temporary = destination.with_suffix(".download")
+        temporary = destination.with_suffix(f".download-{os.getpid()}")
         try:
             urllib.request.urlretrieve(POSE_MODEL_URL, temporary)
             temporary.replace(destination)

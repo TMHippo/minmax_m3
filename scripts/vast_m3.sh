@@ -56,6 +56,11 @@ flock -n 7 || { echo 'Another cluster service command is running.' >&2; exit 1; 
 if [[ "$ACTION" == stop || "$ACTION" == restart ]]; then
   if running; then
     tmux -L "$SOCKET" kill-session -t '=m3'
+    # Allow the engine process to release the serving port before restarting.
+    for ((attempt=0; attempt<30; attempt++)); do
+      if ! (exec 3<>"/dev/tcp/127.0.0.1/${MM3_CLUSTER_PORT:-8000}") 2>/dev/null; then break; fi
+      sleep 1
+    done
     echo 'M3 engine stopped.'
   else
     echo 'M3 serving is already stopped.'

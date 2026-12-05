@@ -25,9 +25,9 @@ command -v runpod >/dev/null || { echo 'Install the RunPod CLI first.' >&2; exit
 
 REMOTE_SCRIPT=$(cat <<REMOTE
 set -euo pipefail
-cd "$MM3_REMOTE_ROOT"
+cd "$(printf '%q' "$MM3_REMOTE_ROOT")"
 case "$ACTION" in
-  logs) tail -n 60 "\${MM3_REMOTE_ROOT}/logs/comfy.log" ;;
+  logs) tail -n 60 "$(printf '%q' "${MM3_REMOTE_ROOT}/logs/comfy.log")" ;;
   *) bash scripts/vast.sh "$ACTION" ;;
 esac
 REMOTE

@@ -7,8 +7,8 @@ Automated evidence is reproducible with the commands below; GPU quality evidence
 ## Verification suite (all green on 2026-12-05)
 
 ```bash
-.venv/bin/pytest -v                      # 56 tests
-node tests/dance_uploads.mjs             # upload widget scenarios, 13+ uploads
+.venv/bin/pytest -v                      # 57 tests
+node tests/dance_uploads.mjs             # upload widget scenarios, 10 uploads
 bash -n setup.sh scripts/*.sh            # shell syntax gate
 .venv/bin/python scripts/build_workflows.py && git status --porcelain  # generator idempotency
 git diff --check                         # whitespace hygiene

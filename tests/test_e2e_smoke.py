@@ -194,6 +194,27 @@ class EndToEndSmokeTests(unittest.TestCase):
         self.assertTrue(workflow["201"]["inputs"]["reference_mapping"])
         self.assertTrue(self.state["graphs"], "fake server must receive the workflow")
 
+    def test_example_jobs_match_documented_command_signatures(self):
+        import inspect
+
+        from m3_pipeline.pipeline import MiniMaxH3Pipeline
+
+        allowed = {
+            "ref2va-job.json": set(inspect.signature(MiniMaxH3Pipeline.generate).parameters),
+            "m3-directed-dance-job.json": set(inspect.signature(MiniMaxH3Pipeline.generate).parameters),
+            "m3-storyboard-job.json": {"concept", "total_duration", "max_shot_duration", "outfit_count",
+                                       "aspect_ratio", "character_images", "clothing_images",
+                                       "reference_audio", "megapixels", "seed", "continuity",
+                                       "max_rerenders", "steps", "turbo", "output"},
+            "wan-dance-job.json": {"wan_repository", "checkpoint_directory", "python", "reference_video",
+                                   "outfit_character_image", "steps", "seed", "relighting",
+                                   "output_directory", "pose_model"},
+        }
+        for name, signature_keys in allowed.items():
+            job = json.loads((REPO / "examples" / name).read_text(encoding="utf-8"))
+            unknown = set(job) - signature_keys
+            self.assertEqual(unknown, set(), f"{name} carries keys the CLI cannot use: {sorted(unknown)}")
+
     def test_repo_hygiene_no_foreign_script_and_clean_diff(self):
         import unicodedata
 

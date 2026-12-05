@@ -33,10 +33,11 @@ browser; the Python pipeline produces the API variants of the same graphs at run
 ## Fast joins and anchors
 
 Standard section joins re-render bridge transitions from both neighbors' endpoints. Fast joins
-instead cut at exact section boundaries and use the neighbors' last frames as **anchor images**
-(`Core anchors in generation coordinates, never untrimmed output indices` — `dance_workflow.py`
-keeps anchor math in generation coordinates so trimming can never desync it). Faster and cheaper,
-slightly harder cuts; the `_fast_joins` presets use `boundary` anchors.
+instead cut at exact section boundaries and render short anchored bridges: `H3DanceExtractGuide`
+pulls bridge anchor images at the very same source timestamps from the adjacent stable renders
+(`dance_nodes.py` / `dance_fast_nodes.py`), so each bridge starts and ends on frames that already
+exist in the neighbors (`boundary` anchors). Faster and cheaper than full re-renders; the
+`_fast_joins` presets use this mode.
 
 ## Browser controls
 
