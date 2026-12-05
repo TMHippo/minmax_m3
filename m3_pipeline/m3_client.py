@@ -11,7 +11,7 @@ from pathlib import Path
 from typing import Any
 
 import requests
-from PIL import Image
+from PIL import Image, ImageOps
 
 from m3_pipeline.config import M3Config
 
@@ -28,7 +28,7 @@ def encode_image_data_url(path: str | Path, max_edge: int = 1024) -> str:
     """Encode an image as a downscaled JPEG ``data:`` URL for vision payloads."""
     source = Path(path)
     with Image.open(source) as image:
-        rgb = image.convert("RGB")
+        rgb = ImageOps.exif_transpose(image).convert("RGB")
         edge = max(rgb.width, rgb.height)
         if edge > max_edge:
             scale = max_edge / edge
@@ -130,7 +130,10 @@ class M3Client:
                 raise M3ClientError(
                     f"MiniMax-M3 API returned HTTP {response.status_code}: {response.text[:300]}"
                 )
-            return response.json()
+            try:
+                return response.json()
+            except ValueError as error:
+                raise M3ClientError(f"MiniMax-M3 API returned non-JSON output: {response.text[:300]}") from error
 
     def chat_json(
         self,
@@ -151,8 +154,5 @@ class M3Client:
         except (KeyError, IndexError, TypeError) as error:
             raise M3ClientError(f"Unexpected MiniMax-M3 response shape: {response}") from error
         content = message.get("content") or ""
-        content, inline_reasoning = strip_thinking(content)
-        reasoning = (message.get("reasoning_content") or inline_reasoning or "").strip()
-        parsed = extract_json_object(content)
-        parsed["_reasoning"] = reasoning
-        return parsed
+        content, _inline_reasoning = strip_thinking(content)
+        return extract_json_object(content)

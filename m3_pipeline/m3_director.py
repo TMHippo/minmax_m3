@@ -125,6 +125,8 @@ class M3Director:
         default_transition: float = 1.0,
     ) -> DirectorPlan:
         """Plan outfit change timings, online or as equal-duration intervals."""
+        if not outfit_images:
+            raise ValueError("direct_dance requires at least one outfit image")
         count = len(outfit_images)
         equal = _equal_durations(total_duration, count)
         warnings: list[str] = []

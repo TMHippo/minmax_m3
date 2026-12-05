@@ -19,7 +19,26 @@ PLANNER_SYSTEM_PROMPT = (
 )
 
 SHOT_MIN_DURATION = 0.5
-SHOT_HARD_MIN = 0.2
+
+
+def _fit_durations(raw: list[float], total_duration: float, upper: float) -> list[float] | None:
+    """Clamp durations into [SHOT_MIN_DURATION, upper] and fit their sum exactly."""
+    floors = [SHOT_MIN_DURATION] * len(raw)
+    caps = [upper] * len(raw)
+    result = [min(max(value, floors[i]), caps[i]) for i, value in enumerate(raw)]
+    for _ in range(len(raw) * 2 + 1):
+        diff = total_duration - sum(result)
+        if abs(diff) < 1e-9:
+            break
+        for i in range(len(result)):
+            if abs(total_duration - sum(result)) < 1e-9:
+                break
+            room = (caps[i] - result[i]) if diff > 0 else (result[i] - floors[i])
+            shift = max(min(abs(total_duration - sum(result)), room), 0.0)
+            result[i] += shift if diff > 0 else -shift
+    if abs(total_duration - sum(result)) > 0.01:
+        return None
+    return result
 
 
 @dataclasses.dataclass
@@ -89,7 +108,7 @@ def _normalize_plan_shots(raw: Any, total_duration: float, max_shot_duration: fl
         duration = entry.get("duration")
         if not isinstance(duration, (int, float)) or isinstance(duration, bool) or duration <= 0:
             return None
-        durations.append(float(min(max(duration, SHOT_MIN_DURATION), upper)))
+        durations.append(float(duration))
         prompts.append(str(entry.get("prompt") or concept))
         cameras.append(str(entry.get("camera_note") or ""))
         indices = entry.get("clothing_indices")
@@ -98,9 +117,9 @@ def _normalize_plan_shots(raw: Any, total_duration: float, max_shot_duration: fl
             if isinstance(indices, list) and outfit_count > 0
             else []
         )
-    scale = total_duration / sum(durations)
-    scaled = [round(duration * scale, 6) for duration in durations]
-    scaled[-1] = round(total_duration - sum(scaled[:-1]), 6)
+    fitted = _fit_durations(durations, total_duration, upper)
+    if fitted is None:
+        return None
     return [
         ShotSpec(
             index=index,
@@ -110,7 +129,7 @@ def _normalize_plan_shots(raw: Any, total_duration: float, max_shot_duration: fl
             clothing_indices=clothing[index],
             camera_note=cameras[index],
         )
-        for index, duration in enumerate(scaled)
+        for index, duration in enumerate(fitted)
     ]
 
 

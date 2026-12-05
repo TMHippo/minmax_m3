@@ -83,17 +83,20 @@ class M3VisualJudge:
         if scores:
             worst = min(scores.values())
             if worst < min_score:
-                status = "rerender"
-                recommend = True
+                score_status = "rerender"
             elif worst < min_score + 0.1:
-                status = "warn"
-                recommend = False
+                score_status = "warn"
             else:
-                status = "pass"
-                recommend = False
+                score_status = "pass"
         else:
-            status = "rerender" if pose_failed else "pass"
-            recommend = pose_failed
+            score_status = "pass"
+
+        if pose_failed:
+            status = "rerender"
+            recommend = True
+        else:
+            status = score_status
+            recommend = status == "rerender"
 
         return VisualQAVerdict(
             status=status,
