@@ -25,6 +25,7 @@ vision = [
 dev = [
   "pytest>=8",
   "static-ffmpeg>=2.9",
+  "numpy>=1.26",
 ]
 
 [project.scripts]
