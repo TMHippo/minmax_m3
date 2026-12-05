@@ -149,7 +149,8 @@ def preflight(root, profile=DEFAULT_H3_PROFILE, kernels=False, require_gpu=True,
                 report["errors"].append("Use the pinned CUDA 13.0 PyTorch environment before ConvRot benchmarking")
             if "5060 Ti" not in report["gpu_model"]:
                 report["warnings"].append("GPU differs from the planned RTX 5060 Ti; record its benchmarks separately")
-            if report["total_vram_bytes"] < 15 * 1024**3:
+            if report["total_vram_bytes"] < 14 * 1024**3:
+                # 16 GB-class boards report 14.5-15 GiB (T4: 14.56 GiB); 12 GB boards stay out.
                 report["errors"].append("This deployment targets the 16 GB GPU variant")
             if kernels and not report["errors"]:
                 report["kernels"] = kernel_smoke(profile)
