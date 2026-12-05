@@ -161,7 +161,7 @@ for name in m3_lowvram m3_native_adapters; do
   fi
 done
 echo '[4/6] Verifying CUDA kernels and exporting browser workflows.'
-"$PYTHON" -m m3_pipeline --root "$MM3_ROOT" preflight --profile "$PROFILE" --kernels --output "$MM3_ROOT/locks/preflight.json"
+"$PYTHON" -m m3_pipeline preflight --root "$MM3_ROOT" --profile "$PROFILE" --kernels --output "$MM3_ROOT/locks/preflight.json"
 # Source and the CUDA extension are installed separately above. In particular,
 # Sage must never be rebuilt by pip's default isolated freeze replay.
 "$PYTHON" -m pip freeze --exclude-editable --exclude sageattention > "$MM3_ROOT/locks/requirements-freeze.txt"
@@ -169,7 +169,7 @@ echo '[4/6] Verifying CUDA kernels and exporting browser workflows.'
 "$PYTHON" -m m3_pipeline export-workflows --directory "$MM3_ROOT/user/default/workflows"
 if [[ "$DOWNLOAD" == true ]]; then
   echo '[5/6] Downloading/verifying models (completed downloads are reused).'
-  "$PYTHON" -m m3_pipeline --root "$MM3_ROOT" download-models --profile "$PROFILE"
+  "$PYTHON" -m m3_pipeline download-models --root "$MM3_ROOT" --profile "$PROFILE"
 else
   echo '[5/6] Model download skipped.'
 fi

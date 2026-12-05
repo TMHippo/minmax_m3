@@ -6,4 +6,4 @@ PYTHON="$MM3_ROOT/venv/bin/python"
 mkdir -p "$MM3_ROOT/locks" "$MM3_ROOT/logs"
 exec 8>"$MM3_ROOT/locks/server.lock"
 flock -n 8 || { echo 'The managed ComfyUI server is already running.' >&2; exit 1; }
-exec "$PYTHON" -m m3_pipeline --root "$MM3_ROOT" serve --port "$MM3_PORT" --profile "$MM3_PROFILE"
+exec "$PYTHON" -m m3_pipeline serve --root "$MM3_ROOT" --port "$MM3_PORT" --profile "$MM3_PROFILE"
