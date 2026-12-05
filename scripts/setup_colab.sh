@@ -18,6 +18,10 @@ else
   colab new -s "$SESSION" --gpu "${MM3_COLAB_GPU:-T4}" ${MM3_COLAB_HIGH_MEM:+--high-mem}
 fi
 REPO_URL="${MM3_REPO_URL:?Set MM3_REPO_URL to the git remote of this checkout.}"
+GIT_SHA=""
+if [[ -n "${MM3_GIT_SHA:-}" ]]; then
+  GIT_SHA="$(git -C "$SOURCE_DIR" rev-parse --verify "${MM3_GIT_SHA}^{commit}")" || { echo "Cannot resolve MM3_GIT_SHA='${MM3_GIT_SHA}' in $SOURCE_DIR." >&2; exit 1; }
+fi
 
 echo "[colab] Installing on $MM3_REMOTE_ROOT."
 REMOTE_SCRIPT=$(cat <<REMOTE
@@ -27,9 +31,9 @@ if [ ! -d "$(printf '%q' "$MM3_REMOTE_ROOT/.git")" ]; then
   git clone --depth 1 "$(printf '%q' "$REPO_URL")" "$(printf '%q' "$MM3_REMOTE_ROOT")"
 fi
 cd "$(printf '%q' "$MM3_REMOTE_ROOT")"
-if [ -n "${MM3_GIT_SHA:-}" ]; then
-  git fetch --depth 1 origin "${MM3_GIT_SHA:-}" || true
-  git checkout --detach "${MM3_GIT_SHA:-}" || true
+if [ -n "${GIT_SHA:-}" ]; then
+  git fetch --depth 1 origin "${GIT_SHA:-}" || true
+  git checkout --detach "${GIT_SHA:-}" || true
 fi
 [ -f setup.sh ] || { echo "Checkout failed: setup.sh missing (pass the full 40-char MM3_GIT_SHA)." >&2; exit 1; }
 bash setup.sh --root "$(printf '%q' "$MM3_REMOTE_ROOT")"
