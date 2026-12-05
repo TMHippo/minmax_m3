@@ -74,9 +74,13 @@ def attention_policy(monitor, stage):
             tensor = q.peek() if isinstance(q, attn.AttentionTensorContainer) else q
             with component(name):
                 if use_sage and tensor.device.type == "cuda" and tensor.dtype in (torch.float16, torch.bfloat16):
-                    if not attn.SAGE_ATTENTION_IS_AVAILABLE:
+                    if attn.SAGE_ATTENTION_IS_AVAILABLE:
+                        return attn.attention_sage(q, k, v, *args, **kwargs)
+                    if torch.cuda.get_device_capability(tensor.device)[0] >= 8:
+                        # sm80+ boards can load SageAttention; a miss means a broken install.
                         raise RuntimeError("H3 requires SageAttention; rerun setup and the kernel preflight")
-                    return attn.attention_sage(q, k, v, *args, **kwargs)
+                    # Turing and older cannot load SageAttention at all; PyTorch
+                    # SDPA is the supported render path there.
                 return pytorch(q, k, v, *args, **kwargs)
         return call
 

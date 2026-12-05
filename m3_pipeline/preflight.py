@@ -154,7 +154,14 @@ def preflight(root, profile=DEFAULT_H3_PROFILE, kernels=False, require_gpu=True,
                 report["errors"].append("This deployment targets the 16 GB GPU variant")
             if kernels and not report["errors"]:
                 report["kernels"] = kernel_smoke(profile)
-                report["attention"] = attention_smoke()
+                if report["capability"][0] >= 8:
+                    report["attention"] = attention_smoke()
+                else:
+                    # SageAttention ships sm80+ kernels only; the runtime falls
+                    # back to PyTorch SDPA below that by design.
+                    report["attention"] = {"status": "skipped", "reason":
+                        f"SageAttention supports sm80+ only; this GPU (sm{report['capability'][0]}{report['capability'][1]}) renders via PyTorch SDPA"}
+                    report["warnings"].append("SageAttention unavailable on this GPU; H3 renders via PyTorch SDPA (slower)")
         elif require_gpu:
             report["errors"].append("PyTorch cannot access CUDA")
     except Exception as exc:
