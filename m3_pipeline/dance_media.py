@@ -16,7 +16,7 @@ def normalize_dance_video(source, destination, width, height, start=0, duration=
         command += ["-t", str(duration)]
     scale = f"scale={width}:{height}:flags=lanczos"
     if preserve_aspect:
-        scale += f":force_original_aspect_ratio=decrease:force_divisible_by=2,pad={width}:{height}:(ow-iw)/2:(oh-ih)/2"
+        scale += f":force_original_aspect_ratio=increase:force_divisible_by=2,crop={width}:{height}"
     run(command + ["-map", "0:v:0", "-map", "0:a:0?", "-vf",
                    f"fps={FPS},{scale},setsar=1,setpts=PTS-STARTPTS",
                    "-c:v", "libx264", "-crf", "16", "-preset", "fast", "-pix_fmt", "yuv420p",

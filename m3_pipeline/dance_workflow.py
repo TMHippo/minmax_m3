@@ -193,19 +193,22 @@ def dance_prompt(prompt, images, paired_audio, replace_character, replace_backgr
     motion = ("Follow <Video 1> in its exact temporal order: matching dance poses, gestures, footwork, movement direction, speed and camera motion. "
               "Start with its opening pose and finish with its final pose. Do not invent a different dance or restart the choreography.")
     if reference_scene:
-        summary = ("[reference generation] Animate the person in <Picture 1> dancing in that picture's own scene, "
-               "wearing the supplied clothes and following the choreography, facial performance and timing of <Video 1>.")
-        character = ("Preserve the person in <Picture 1>: the same facial identity, hair, skin tone and body proportions, with expressions animated from <Video 1>. "
-                     "Replace only their clothing using the outfit reference. Ignore every other reference person's identity.")
-        background = ("<Picture 1> and <Picture 2> are the same character-and-scene photograph. Preserve its environment, "
-                      "background objects, layout, lighting, viewpoint and camera composition throughout the dance. "
-                      "Animate the existing person; do not leave a second static copy in the background. Keep the camera fixed.")
-        retention = ("The photograph controls identity, scene and framing. The clothing image controls garments only. "
-                     "<Video 1> controls body choreography, facial expressions, gaze, blinking, mouth movement, head movement and their timing; "
-                     "ignore its dancer's facial identity, hair, skin tone, body proportions, clothes, location, camera movement and cuts. "
+        summary = ("[reference generation] Animate the person in <Picture 1> dancing inside the exact background scene of <Picture 2>, "
+               "wearing the supplied clothes and following only the body choreography, facial performance and timing of <Video 1>. "
+               "Completely discard <Video 1>'s room, background, walls, floor and identity.")
+        character = ("Preserve the person in <Picture 1>: the exact same facial identity, hair, skin tone and body proportions, with expressions animated from <Video 1>. "
+                     "Replace only their clothing using the outfit reference. Ignore every other reference person's identity, face and body.")
+        background = ("<Picture 1> and <Picture 2> are the same character-and-scene photograph. Lock the background strictly to <Picture 2>: "
+                      "preserve its exact outdoor/indoor environment, background objects, layout, colors, lighting, viewpoint and camera framing from the first frame to the last frame. "
+                      "NEVER copy, leak, or blend any room, hallway, door, wall, floor, furniture, props, text, or background from <Video 1> or from the clothing image. "
+                      "Animate the existing person in <Picture 2>; do not leave a second static copy in the background. Keep the camera fixed.")
+        retention = ("The photograph (<Picture 1> / <Picture 2>) strictly controls identity, background scene, lighting, and camera framing. "
+                     "The clothing image controls garments only (ignore its model, face, pose, and room). "
+                     "<Video 1> controls ONLY body choreography, facial expressions, gaze, blinking, mouth movement, head movement and their timing; "
+                     "completely ignore and discard <Video 1>'s dancer identity, hair, skin tone, body proportions, clothes, room, doors, walls, floor, location, camera movement and cuts. "
                      "Any black padding in the motion reference is preprocessing, not part of the target scene.")
-        motion = ("Follow <Video 1> in its exact temporal order: matching dance poses, gestures, footwork, movement direction and speed. "
-                  "Transfer the movements into the photographed scene while maintaining the photograph's viewpoint. "
+        motion = ("Follow <Video 1> in its exact temporal order: matching upper-body and full dance poses, gestures, arm movements, torso motion, movement direction and speed. "
+                  "Transfer only the motion into <Picture 2>'s photographed scene while strictly maintaining <Picture 2>'s camera framing and viewpoint. "
                   "Start with the reference dance's opening pose and finish with its final pose. Do not restart or invent a different dance.")
     if photo_outfit:
         summary = ("[reference generation] Animate the dressed person in <Picture 1> in that photograph's own scene. "
@@ -222,10 +225,11 @@ def dance_prompt(prompt, images, paired_audio, replace_character, replace_backgr
                      "Any black padding in the motion reference is preprocessing, not part of the target scene.")
     text = ["subject_definitions:", *[f"{r.tag} defines {r.role}." for r in refs],
             "summary:\n" + summary, "retention_analysis:\n" + retention, "detailed_description:"]
+    framing = "exact framing and camera distance of <Picture 2>" if (reference_scene or photo_outfit) else "full-body framing"
     text += [character, background, clothing,
              motion,
              facial_motion_prompt("<Picture 1>"),
-             "Maintain the same selected character and scene throughout. One continuous shot in this section, coherent hands and limbs, full-body framing, no extra people, labels or clothing-photo backgrounds."]
+             f"Maintain the same selected character and scene throughout. One continuous shot in this section, coherent hands and limbs, {framing}, no extra people, labels, <Video 1> backgrounds, or clothing-photo backgrounds."]
     if images[-1].role.startswith("appearance continuity"):
         text.append(f"Use {images[-1].tag} only to maintain the generated character's appearance and scene across the cut. The current outfit reference overrides its old clothes; <Video 1> overrides its pose, facial expression, gaze and mouth movement at the current timestamp.")
     text.append("Generate synchronized audio following <Audio 1>." if paired_audio else "Generate suitable synchronized dance music.")
