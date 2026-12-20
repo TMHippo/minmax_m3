@@ -1,0 +1,14 @@
+{
+  "concept": "A neon-lit cyberpunk fashion showcase in Tokyo rain, two outfits, confident walk and turn.",
+  "character_images": ["input/character.png"],
+  "clothing_images": ["input/outfit-red.png", "input/outfit-blue.png"],
+  "total_duration": 12.0,
+  "max_shot_duration": 4.0,
+  "megapixels": 0.98,
+  "aspect_ratio": "16:9",
+  "seed": 123456789,
+  "continuity": true,
+  "max_rerenders": 1,
+  "steps": 25,
+  "turbo": false
+}

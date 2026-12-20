@@ -1,0 +1,15 @@
+{
+  "prompt": "Energetic K-pop style dance in a neon studio. Keep the dancer's facial identity and the referenced outfit exactly.",
+  "reference_video": "input/dance.mp4",
+  "character_images": ["input/character.png"],
+  "clothing_images": ["input/outfit.png"],
+  "duration": 15.0,
+  "megapixels": 0.98,
+  "seed": 123456789,
+  "steps": 25,
+  "turbo": false,
+  "scheduler": "simple",
+  "oom_fallback": true,
+  "use_m3_director": true,
+  "use_m3_qa": false
+}
